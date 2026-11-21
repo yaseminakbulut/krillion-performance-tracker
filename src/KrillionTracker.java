@@ -1,0 +1,128 @@
+import java.io.IOException;
+import java.nio.file.Path;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Scanner;
+
+// Entry point. Loads saved results, then runs the menu from the project flowchart.
+public class KrillionTracker {
+    private static final Path DEFAULT_DATA_FILE = Path.of("data", "results.csv");
+
+    private final ResultStore store;
+    private final Scanner input = new Scanner(System.in);
+    private ArrayList<DiveResult> results;
+
+    public KrillionTracker(Path dataFile) {
+        this.store = new ResultStore(dataFile);
+    }
+
+    // An optional argument picks a different CSV, which is how the sample data is demoed.
+    public static void main(String[] args) {
+        Path dataFile = args.length > 0 ? Path.of(args[0]) : DEFAULT_DATA_FILE;
+        try {
+            new KrillionTracker(dataFile).run();
+        } catch (IOException e) {
+            System.out.println("Could not read or write " + dataFile + ": " + e.getMessage());
+        }
+    }
+
+    private void run() throws IOException {
+        results = store.loadAll();
+        long diveCount = countDives();
+        System.out.println("Krillion Tracker loaded " + diveCount + (diveCount == 1 ? " dive." : " dives."));
+
+        while (true) {
+            System.out.println();
+            System.out.println("1) Add a daily dive");
+            System.out.println("0) Exit");
+            String choice = readLine("Choose an option: ");
+
+            if (choice == null || choice.equals("0")) {
+                System.out.println("Goodbye!");
+                return;
+            } else if (choice.equals("1")) {
+                addDive();
+            } else {
+                System.out.println("Please choose one of the options above.");
+            }
+        }
+    }
+
+    private void addDive() throws IOException {
+        LocalDate date = askForDate();
+        if (date == null) {
+            return;
+        }
+
+        // Keep asking until the whole line is valid, matching the flowchart's "Valid input?" loop.
+        while (true) {
+            System.out.println("Enter " + DiveParser.PROMPTS_PER_DIVE
+                    + " results as category:points, separated by spaces. Leave blank to cancel.");
+            String line = readLine("> ");
+            if (line == null || line.isBlank()) {
+                System.out.println("Cancelled. Nothing was saved.");
+                return;
+            }
+
+            try {
+                List<DiveResult> dive = DiveParser.parseDive(date, line);
+                for (DiveResult result : dive) {
+                    store.save(result);
+                }
+                results = store.loadAll();
+                System.out.println("Saved your dive for " + date + ".");
+                return;
+            } catch (IllegalArgumentException e) {
+                System.out.println("Invalid input: " + e.getMessage());
+            }
+        }
+    }
+
+    // Returns null when the user should go back to the menu instead of entering results.
+    private LocalDate askForDate() {
+        while (true) {
+            String text = readLine("Date of the dive (YYYY-MM-DD, blank for today): ");
+            if (text == null) {
+                return null;
+            }
+
+            LocalDate date;
+            try {
+                date = text.isBlank() ? LocalDate.now() : LocalDate.parse(text.trim());
+            } catch (DateTimeParseException e) {
+                System.out.println("That is not a valid date. Use the form 2026-11-29.");
+                continue;
+            }
+
+            if (date.isAfter(LocalDate.now())) {
+                System.out.println("That date is in the future.");
+            } else if (hasDiveOn(date)) {
+                // Krillion has one dive per day, so a second one would double count that day.
+                System.out.println("A dive for " + date + " is already saved.");
+                return null;
+            } else {
+                return date;
+            }
+        }
+    }
+
+    private boolean hasDiveOn(LocalDate date) {
+        return results.stream().anyMatch(result -> result.getDate().equals(date));
+    }
+
+    private long countDives() {
+        return results.stream().map(DiveResult::getDate).distinct().count();
+    }
+
+    // Returns null at end of input (Ctrl+D), which the callers treat as "go back".
+    private String readLine(String prompt) {
+        System.out.print(prompt);
+        if (!input.hasNextLine()) {
+            System.out.println();
+            return null;
+        }
+        return input.nextLine().trim();
+    }
+}

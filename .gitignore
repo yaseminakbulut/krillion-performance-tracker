@@ -1,3 +1,4 @@
 # Compiled Java classes
 *.class
+out/
 .DS_Store
