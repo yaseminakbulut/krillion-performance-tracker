@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Scanner;
 
 // Entry point. Loads saved results, then runs the menu from the project flowchart.
@@ -36,6 +37,7 @@ public class KrillionTracker {
         while (true) {
             System.out.println();
             System.out.println("1) Add a daily dive");
+            System.out.println("2) View past dives");
             System.out.println("0) Exit");
             String choice = readLine("Choose an option: ");
 
@@ -44,6 +46,8 @@ public class KrillionTracker {
                 return;
             } else if (choice.equals("1")) {
                 addDive();
+            } else if (choice.equals("2")) {
+                showPastDives();
             } else {
                 System.out.println("Please choose one of the options above.");
             }
@@ -76,6 +80,21 @@ public class KrillionTracker {
                 return;
             } catch (IllegalArgumentException e) {
                 System.out.println("Invalid input: " + e.getMessage());
+            }
+        }
+    }
+
+    private void showPastDives() {
+        if (results.isEmpty()) {
+            System.out.println("No dives saved yet. Choose 1 to add one.");
+            return;
+        }
+        for (Map.Entry<LocalDate, List<DiveResult>> dive : Stats.groupByDate(results).entrySet()) {
+            System.out.println();
+            System.out.println(dive.getKey() + "  total " + Stats.total(dive.getValue()));
+            for (DiveResult result : dive.getValue()) {
+                System.out.printf("  %d. %-14s %3d%n",
+                        result.getPromptNumber(), result.getCategory(), result.getPoints());
             }
         }
     }
