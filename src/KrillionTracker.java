@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Scanner;
+import java.util.TreeMap;
 
 // Entry point. Loads saved results, then runs the menu from the project flowchart.
 public class KrillionTracker {
@@ -38,6 +39,7 @@ public class KrillionTracker {
             System.out.println();
             System.out.println("1) Add a daily dive");
             System.out.println("2) View past dives");
+            System.out.println("3) View performance report");
             System.out.println("0) Exit");
             String choice = readLine("Choose an option: ");
 
@@ -48,6 +50,8 @@ public class KrillionTracker {
                 addDive();
             } else if (choice.equals("2")) {
                 showPastDives();
+            } else if (choice.equals("3")) {
+                showReport();
             } else {
                 System.out.println("Please choose one of the options above.");
             }
@@ -97,6 +101,25 @@ public class KrillionTracker {
                         result.getPromptNumber(), result.getCategory(), result.getPoints());
             }
         }
+    }
+
+    private void showReport() {
+        if (results.isEmpty()) {
+            System.out.println("No dives saved yet. Choose 1 to add one.");
+            return;
+        }
+        TreeMap<LocalDate, List<DiveResult>> dives = Stats.groupByDate(results);
+        System.out.println();
+        System.out.println("Performance report (" + dives.size() + (dives.size() == 1 ? " dive)" : " dives)"));
+        System.out.println();
+        System.out.println("Daily totals:");
+        for (Map.Entry<LocalDate, List<DiveResult>> dive : dives.entrySet()) {
+            System.out.printf("  %s  %3d%n", dive.getKey(), Stats.total(dive.getValue()));
+        }
+
+        LocalDate best = Stats.bestDive(dives);
+        System.out.printf("Average daily total: %.1f%n", Stats.averageTotal(dives));
+        System.out.println("Best dive: " + best + " with " + Stats.total(dives.get(best)) + " points");
     }
 
     // Returns null when the user should go back to the menu instead of entering results.
