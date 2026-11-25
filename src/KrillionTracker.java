@@ -11,6 +11,7 @@ import java.util.TreeMap;
 // Entry point. Loads saved results, then runs the menu from the project flowchart.
 public class KrillionTracker {
     private static final Path DEFAULT_DATA_FILE = Path.of("data", "results.csv");
+    private static final int WEAKEST_TO_SHOW = 3;
 
     private final ResultStore store;
     private final Scanner input = new Scanner(System.in);
@@ -120,6 +121,28 @@ public class KrillionTracker {
         LocalDate best = Stats.bestDive(dives);
         System.out.printf("Average daily total: %.1f%n", Stats.averageTotal(dives));
         System.out.println("Best dive: " + best + " with " + Stats.total(dives.get(best)) + " points");
+
+        List<Stats.CategoryStat> categories = Stats.categoryStats(results);
+        System.out.println();
+        System.out.println("Average points per question by category:");
+        for (Stats.CategoryStat stat : categories) {
+            System.out.printf("  %-14s %5.1f  (%d questions)%n",
+                    stat.category(), stat.averagePoints(), stat.questions());
+        }
+
+        List<Stats.CategoryStat> weakest = Stats.weakestCategories(categories, WEAKEST_TO_SHOW);
+        System.out.println();
+        if (weakest.isEmpty()) {
+            System.out.println("Not enough data to rank categories yet. Each needs at least "
+                    + Stats.MIN_QUESTIONS_TO_RANK + " questions.");
+        } else {
+            System.out.println("Weakest categories, worth practicing:");
+            for (int rank = 0; rank < weakest.size(); rank++) {
+                Stats.CategoryStat stat = weakest.get(rank);
+                System.out.printf("  %d. %s (%.1f points per question)%n",
+                        rank + 1, stat.category(), stat.averagePoints());
+            }
+        }
     }
 
     // Returns null when the user should go back to the menu instead of entering results.

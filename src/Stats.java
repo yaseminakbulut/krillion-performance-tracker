@@ -1,11 +1,19 @@
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
 // Calculations behind the reports. Kept apart from the menu so the math is easy to test.
 public class Stats {
+    // With fewer questions than this, one unlucky prompt can make a category look
+    // weakest, so those categories are shown but not ranked.
+    public static final int MIN_QUESTIONS_TO_RANK = 3;
+
+    public record CategoryStat(String category, int questions, double averagePoints) {
+    }
+
     private Stats() {
     }
 
@@ -51,5 +59,32 @@ public class Stats {
             }
         }
         return best;
+    }
+
+    // Averages points per question rather than per dive, so a category that appears
+    // often is not ranked higher just because it shows up more.
+    public static List<CategoryStat> categoryStats(List<DiveResult> results) {
+        TreeMap<String, int[]> pointsAndCounts = new TreeMap<>();
+        for (DiveResult result : results) {
+            int[] totals = pointsAndCounts.computeIfAbsent(result.getCategory(), category -> new int[2]);
+            totals[0] += result.getPoints();
+            totals[1]++;
+        }
+
+        List<CategoryStat> stats = new ArrayList<>();
+        for (Map.Entry<String, int[]> entry : pointsAndCounts.entrySet()) {
+            int points = entry.getValue()[0];
+            int questions = entry.getValue()[1];
+            stats.add(new CategoryStat(entry.getKey(), questions, (double) points / questions));
+        }
+        return stats;
+    }
+
+    public static List<CategoryStat> weakestCategories(List<CategoryStat> stats, int count) {
+        return stats.stream()
+                .filter(stat -> stat.questions() >= MIN_QUESTIONS_TO_RANK)
+                .sorted(Comparator.comparingDouble(CategoryStat::averagePoints))
+                .limit(count)
+                .toList();
     }
 }
