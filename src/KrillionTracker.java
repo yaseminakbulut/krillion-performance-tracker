@@ -121,6 +121,9 @@ public class KrillionTracker {
         LocalDate best = Stats.bestDive(dives);
         System.out.printf("Average daily total: %.1f%n", Stats.averageTotal(dives));
         System.out.println("Best dive: " + best + " with " + Stats.total(dives.get(best)) + " points");
+        System.out.println("Current streak: "
+                + days(Stats.currentStreak(dives.keySet(), LocalDate.now())));
+        System.out.println("Longest streak: " + days(Stats.longestStreak(dives.navigableKeySet())));
 
         List<Stats.CategoryStat> categories = Stats.categoryStats(results);
         System.out.println();
@@ -171,6 +174,10 @@ public class KrillionTracker {
                 return date;
             }
         }
+    }
+
+    private static String days(int count) {
+        return count + (count == 1 ? " day" : " days");
     }
 
     private boolean hasDiveOn(LocalDate date) {

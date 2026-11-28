@@ -3,6 +3,8 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.SortedSet;
 import java.util.TreeMap;
 
 // Calculations behind the reports. Kept apart from the menu so the math is easy to test.
@@ -86,5 +88,31 @@ public class Stats {
                 .sorted(Comparator.comparingDouble(CategoryStat::averagePoints))
                 .limit(count)
                 .toList();
+    }
+
+    // Counts consecutive dive days back from today. A missing dive today does not end
+    // the streak yet, because the day is not over, so counting starts from yesterday.
+    public static int currentStreak(Set<LocalDate> diveDates, LocalDate today) {
+        LocalDate day = diveDates.contains(today) ? today : today.minusDays(1);
+        int streak = 0;
+        while (diveDates.contains(day)) {
+            streak++;
+            day = day.minusDays(1);
+        }
+        return streak;
+    }
+
+    // Takes a sorted set so one pass in date order can spot each run of consecutive days.
+    public static int longestStreak(SortedSet<LocalDate> diveDates) {
+        int longest = 0;
+        int run = 0;
+        LocalDate previous = null;
+        for (LocalDate date : diveDates) {
+            boolean continuesRun = previous != null && previous.plusDays(1).equals(date);
+            run = continuesRun ? run + 1 : 1;
+            longest = Math.max(longest, run);
+            previous = date;
+        }
+        return longest;
     }
 }
